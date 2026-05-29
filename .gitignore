@@ -1,0 +1,52 @@
+# Python/runtime
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Local env/config/secrets
+.env
+.env.*
+.download_pid
+.openxlab/
+
+# Data, model weights, outputs
+data/
+datasets/
+checkpoints/
+work_dirs/
+eval_results/
+outputs/
+runs/
+wandb/
+LaneATT/experiments/
+LaneATT/datasets/
+LaneATT/lib/nms/build/
+LaneATT/lib/nms/dist/
+
+# Download/cache artifacts
+downloads/
+*.log
+*.tar
+*.tar.*
+*.zip
+*.7z
+*.rar
+*.pkl
+*.pth
+*.pt
+*.ckpt
+*.egg
+*.so
+*.o
+
+# Nested repository metadata backups
+.nested_git/
+
+# Local editor/system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

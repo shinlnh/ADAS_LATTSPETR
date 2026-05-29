@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fusion Analysis — LaneATT × StreamPETR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-elev: #161b22;
+    --bg-deep: #06080c;
+    --ink: #e8e0cf;
+    --ink-soft: #b8b0a0;
+    --ink-mute: #6e6859;
+    --rule: #2a2620;
+    --amber: #d4a574;
+    --amber-bright: #f0c587;
+    --crimson: #c75a4a;
+    --jade: #8aa896;
+    --violet: #9b8cc8;
+    --code-bg: #11161e;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at top, rgba(212,165,116,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(155,140,200,0.03) 0%, transparent 50%);
+    color: var(--ink);
+    font-family: 'Spectral', Georgia, serif;
+    font-weight: 400;
+    line-height: 1.75;
+    margin: 0;
+    padding: 0;
+    font-size: 17px;
+    letter-spacing: 0.01em;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 80px 32px 120px;
+  }
+
+  header.cover {
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 56px;
+    margin-bottom: 64px;
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 24px;
+    height: 1px;
+    background: var(--amber);
+  }
+
+  h1.title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-size: 60px;
+    line-height: 1.05;
+    margin: 0 0 16px;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  h1.title .accent {
+    color: var(--amber);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  h1.title .op {
+    color: var(--crimson);
+    font-style: normal;
+    font-weight: 300;
+    margin: 0 8px;
+  }
+
+  .subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--ink-soft);
+    font-weight: 400;
+    margin: 0 0 32px;
+    line-height: 1.5;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 32px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-mute);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    flex-wrap: wrap;
+  }
+
+  .meta-row span strong {
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  .toc {
+    background: var(--bg-deep);
+    border-left: 2px solid var(--amber);
+    padding: 28px 32px;
+    margin-bottom: 72px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+
+  .toc-title {
+    color: var(--amber);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .toc ol {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    counter-reset: toc-counter;
+  }
+
+  .toc li {
+    counter-increment: toc-counter;
+    padding: 4px 0;
+    color: var(--ink-soft);
+  }
+
+  .toc li::before {
+    content: counter(toc-counter, decimal-leading-zero) '  ';
+    color: var(--ink-mute);
+    margin-right: 8px;
+  }
+
+  .toc a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .toc a:hover { color: var(--amber-bright); }
+
+  section { margin-bottom: 80px; scroll-margin-top: 40px; }
+
+  h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-size: 36px;
+    color: var(--ink);
+    margin: 0 0 8px;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  h2 .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--amber);
+    font-weight: 500;
+    display: block;
+    margin-bottom: 8px;
+    letter-spacing: 0.2em;
+  }
+
+  h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 600;
+    font-size: 22px;
+    color: var(--amber-bright);
+    margin: 40px 0 16px;
+    letter-spacing: -0.005em;
+  }
+
+  h3::before { content: '§ '; color: var(--amber); font-weight: 400; }
+
+  p { margin: 16px 0; color: var(--ink); }
+
+  .lead {
+    font-size: 19px;
+    color: var(--ink-soft);
+    font-style: italic;
+    line-height: 1.6;
+    margin: 0 0 32px;
+    font-family: 'Cormorant Garamond', serif;
+  }
+
+  strong { color: var(--amber-bright); font-weight: 600; }
+  em { color: var(--ink-soft); font-style: italic; }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88em;
+    background: var(--code-bg);
+    color: var(--jade);
+    padding: 2px 6px;
+    border-radius: 2px;
+    border: 1px solid var(--rule);
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--amber);
+    padding: 20px 24px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ink);
+    margin: 24px 0;
+    border-radius: 2px;
+  }
+
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  .comment { color: var(--ink-mute); font-style: italic; }
+  .kw { color: var(--amber); }
+  .num-tok { color: var(--crimson); }
+  .str { color: var(--jade); }
+  .fn { color: var(--violet); }
+
+  .math-block {
+    background: var(--bg-deep);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding: 24px;
+    margin: 28px 0;
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--amber-bright);
+    letter-spacing: 0.02em;
+  }
+
+  .math-block .note {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--ink-mute);
+    margin-top: 12px;
+    letter-spacing: 0.1em;
+  }
+
+  aside.note {
+    border-left: 2px solid var(--jade);
+    background: rgba(138,168,150,0.04);
+    padding: 18px 24px;
+    margin: 28px 0;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+
+  aside.note .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--jade);
+    margin-bottom: 8px;
+  }
+
+  aside.warn {
+    border-left: 2px solid var(--crimson);
+    background: rgba(199,90,74,0.05);
+    padding: 18px 24px;
+    margin: 28px 0;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+
+  aside.warn .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--crimson);
+    margin-bottom: 8px;
+  }
+
+  aside.gold {
+    border-left: 2px solid var(--amber);
+    background: rgba(212,165,116,0.06);
+    padding: 18px 24px;
+    margin: 28px 0;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+
+  aside.gold .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 8px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 28px 0;
+    font-size: 14px;
+    font-family: 'Spectral', serif;
+  }
+
+  th {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--amber);
+    color: var(--amber);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink-soft);
+    vertical-align: top;
+  }
+
+  tr:hover td { color: var(--ink); }
+
+  .diagram {
+    background: var(--bg-deep);
+    border: 1px solid var(--rule);
+    padding: 32px 16px;
+    margin: 32px 0;
+    text-align: center;
+    border-radius: 2px;
+  }
+
+  .diagram svg { max-width: 100%; height: auto; }
+
+  .diagram-caption {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-mute);
+    margin-top: 16px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ============ LEVEL CARD ============ */
+  .level {
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--amber);
+    background: var(--bg-deep);
+    padding: 32px;
+    margin: 32px 0;
+    position: relative;
+  }
+
+  .level-header {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .level-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--bg-deep);
+    background: var(--amber);
+    padding: 4px 10px;
+    border-radius: 1px;
+  }
+
+  .level-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  .level-subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 17px;
+    margin: 0 0 24px;
+  }
+
+  .level-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 20px 0;
+    padding: 16px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .metric {
+    text-align: center;
+  }
+
+  .metric-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: 6px;
+  }
+
+  .metric-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    color: var(--amber-bright);
+    font-weight: 500;
+  }
+
+  .metric-bar {
+    display: inline-block;
+    letter-spacing: 1px;
+    color: var(--amber);
+  }
+
+  .metric-bar .empty { color: var(--rule); }
+
+  /* ============ FOOTER ============ */
+  footer.end {
+    margin-top: 80px;
+    padding-top: 40px;
+    border-top: 1px solid var(--rule);
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-mute);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  footer.end .sigil {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px;
+    font-style: italic;
+    color: var(--amber);
+    text-transform: none;
+    letter-spacing: normal;
+    margin-bottom: 16px;
+  }
+
+  ul, ol { color: var(--ink); padding-left: 24px; }
+  ul li, ol li { margin: 8px 0; color: var(--ink-soft); }
+  ul li::marker { color: var(--amber); }
+  ol li::marker { color: var(--amber); font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
+
+  @media (max-width: 640px) {
+    .container { padding: 48px 20px 80px; }
+    h1.title { font-size: 40px; }
+    h2 { font-size: 28px; }
+    body { font-size: 16px; }
+    .level-metrics { grid-template-columns: repeat(2, 1fr); }
+    .level { padding: 24px 20px; }
+  }
+
+  .svg-box { fill: var(--bg-elev); stroke: var(--amber); stroke-width: 1.5; }
+  .svg-box-soft { fill: var(--bg-deep); stroke: var(--ink-mute); stroke-width: 1; }
+  .svg-box-violet { fill: var(--bg-elev); stroke: var(--violet); stroke-width: 1.5; }
+  .svg-box-jade { fill: var(--bg-elev); stroke: var(--jade); stroke-width: 1.5; }
+  .svg-box-crimson { fill: var(--bg-elev); stroke: var(--crimson); stroke-width: 1.5; }
+  .svg-text { fill: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .svg-text-accent { fill: var(--amber); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .svg-text-jade { fill: var(--jade); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .svg-text-violet { fill: var(--violet); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .svg-text-small { fill: var(--ink-mute); font-family: 'JetBrains Mono', monospace; font-size: 9px; }
+  .svg-arrow { stroke: var(--amber); stroke-width: 1.5; fill: none; }
+  .svg-arrow-jade { stroke: var(--jade); stroke-width: 1.5; fill: none; }
+  .svg-arrow-violet { stroke: var(--violet); stroke-width: 1.5; fill: none; }
+  .svg-dashed { stroke: var(--ink-mute); stroke-width: 1; fill: none; stroke-dasharray: 4 3; }
+
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="cover">
+    <div class="eyebrow">Helios Research Notes · Volume II</div>
+    <h1 class="title">LaneATT <span class="op">×</span><br><span class="accent">StreamPETR</span></h1>
+    <p class="subtitle">Phân tích các mức độ kết hợp feature — từ post-process loose coupling đến full architectural unification.</p>
+    <div class="meta-row">
+      <span><strong>Levels analyzed</strong> · 0–4</span>
+      <span><strong>Precedent</strong> · PETRv2</span>
+      <span><strong>Status</strong> · Pre-implementation</span>
+      <span><strong>For</strong> · Shin</span>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <div class="toc-title">Mục lục</div>
+    <ol>
+      <li><a href="#problem">Vấn đề thực sự là gì</a></li>
+      <li><a href="#distance">Khoảng cách architectural giữa hai model</a></li>
+      <li><a href="#precedent">PETRv2 — tiền lệ trên con đường này</a></li>
+      <li><a href="#levels">Năm mức độ kết hợp — từ Level 0 đến Level 4</a></li>
+      <li><a href="#comparison">Bảng so sánh tổng quan</a></li>
+      <li><a href="#recommendation">Đề xuất kiến trúc tối ưu cho em</a></li>
+      <li><a href="#pseudocode">Pseudocode kiến trúc đề xuất</a></li>
+      <li><a href="#dataset">Dataset &amp; chiến lược training</a></li>
+      <li><a href="#roadmap">Roadmap 12 tuần</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============ 1 ============ -->
+  <section id="problem">
+    <h2><span class="num">SECTION 01</span>Vấn đề thực sự là gì</h2>
+
+    <p class="lead">Câu hỏi "tích hợp LaneATT với StreamPETR có khả thi không" thực ra là một câu hỏi che giấu nhiều câu hỏi con. Bóc tách ra trước, rồi mới bàn cách trả lời.</p>
+
+    <p>Khi em nói "tích hợp feature", có ít nhất bốn ý nghĩa khả dĩ:</p>
+
+    <ol>
+      <li><strong>Chia sẻ backbone</strong> — chỉ dùng chung một CNN extractor để giảm compute.</li>
+      <li><strong>Cross-feature enhancement</strong> — feature của model A bổ sung context cho model B.</li>
+      <li><strong>Query unification</strong> — đưa cả lane và object vào cùng một transformer decoder.</li>
+      <li><strong>Architectural unification</strong> — kiến trúc mới sinh ra từ tinh thần của cả hai, không còn ranh giới "LaneATT" hay "StreamPETR" riêng biệt.</li>
+    </ol>
+
+    <p>Bốn mức này có effort, novelty, và performance gain rất khác nhau. Trước khi đi vào từng mức, anh cần em nhìn rõ <strong>khoảng cách architectural</strong> giữa hai model — vì chính khoảng cách đó quyết định mức nào khả thi, mức nào phi thực tế.</p>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section id="distance">
+    <h2><span class="num">SECTION 02</span>Khoảng cách architectural giữa hai model</h2>
+
+    <p>Đây là bảng so sánh năm chiều quan trọng nhất. Mỗi hàng là một <em>barrier</em> phải được vượt qua nếu muốn fusion sâu.</p>
+
+    <table>
+      <tr><th>Chiều</th><th>LaneATT</th><th>StreamPETR</th><th>Barrier?</th></tr>
+      <tr>
+        <td><strong>Không gian</strong></td>
+        <td>2D image plane</td>
+        <td>3D world (BEV-aware)</td>
+        <td>Cao — cần lift 2D → 3D</td>
+      </tr>
+      <tr>
+        <td><strong>Camera</strong></td>
+        <td>Single front</td>
+        <td>Multi-view (6 cam)</td>
+        <td>Trung bình — cần extend</td>
+      </tr>
+      <tr>
+        <td><strong>Đơn vị prediction</strong></td>
+        <td>Anchor (geometric prior cứng)</td>
+        <td>Object query (learnable)</td>
+        <td>Trung bình — paradigm khác</td>
+      </tr>
+      <tr>
+        <td><strong>Thời gian</strong></td>
+        <td>Single-frame</td>
+        <td>Temporal stream (memory queue)</td>
+        <td>Thấp — chỉ cần "mượn" temporal</td>
+      </tr>
+      <tr>
+        <td><strong>Attention</strong></td>
+        <td>Linear inter-anchor</td>
+        <td>Full transformer decoder</td>
+        <td>Thấp — upgrade attention dễ</td>
+      </tr>
+    </table>
+
+    <div class="diagram">
+      <svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+        <!-- Left: LaneATT -->
+        <rect x="40" y="40" width="220" height="200" class="svg-box"/>
+        <text x="150" y="65" text-anchor="middle" class="svg-text-accent" style="font-size: 13px;">LaneATT</text>
+        <text x="150" y="100" text-anchor="middle" class="svg-text">2D image plane</text>
+        <text x="150" y="125" text-anchor="middle" class="svg-text">Single front cam</text>
+        <text x="150" y="150" text-anchor="middle" class="svg-text">2,782 line anchors</text>
+        <text x="150" y="175" text-anchor="middle" class="svg-text">Single frame</text>
+        <text x="150" y="200" text-anchor="middle" class="svg-text">Linear attention</text>
+        <text x="150" y="225" text-anchor="middle" class="svg-text-small">— GEOMETRIC PRIOR —</text>
+
+        <!-- Right: StreamPETR -->
+        <rect x="440" y="40" width="220" height="200" class="svg-box-violet"/>
+        <text x="550" y="65" text-anchor="middle" class="svg-text-violet" style="font-size: 13px;">StreamPETR</text>
+        <text x="550" y="100" text-anchor="middle" class="svg-text">3D world (PE-aware)</text>
+        <text x="550" y="125" text-anchor="middle" class="svg-text">Multi-view surround</text>
+        <text x="550" y="150" text-anchor="middle" class="svg-text">Learnable object queries</text>
+        <text x="550" y="175" text-anchor="middle" class="svg-text">Streaming temporal</text>
+        <text x="550" y="200" text-anchor="middle" class="svg-text">Full transformer</text>
+        <text x="550" y="225" text-anchor="middle" class="svg-text-small">— LEARNED REPRESENTATION —</text>
+
+        <!-- Bridge -->
+        <path d="M 260 140 L 440 140" class="svg-dashed"/>
+        <text x="350" y="125" text-anchor="middle" class="svg-text-accent" style="font-size: 13px;">GAP</text>
+        <text x="350" y="160" text-anchor="middle" class="svg-text-small">5 chiều khác biệt</text>
+      </svg>
+      <div class="diagram-caption">FIG 01 — Bản đồ khoảng cách architectural.</div>
+    </div>
+
+    <p>Tin tốt: <strong>không có barrier nào ở mức "không thể vượt"</strong>. Tin thực tế: <em>tổng combined effort</em> của việc vượt cả 5 barriers là khá lớn. Đây là lý do anh không khuyến khích em viết một paper "unified everything" trong một bước — sẽ quá tham vọng và khó kiểm soát.</p>
+
+    <p>Thay vào đó, em đi <strong>incremental</strong>. Mỗi level fusion vượt một số barriers, để lại barriers còn lại cho lần sau. Đây là triết lý nghiên cứu mà anh muốn em quen với — research là một chuỗi commits nhỏ, không phải một big bang commit.</p>
+  </section>
+
+  <!-- ============ 3 PRECEDENT ============ -->
+  <section id="precedent">
+    <h2><span class="num">SECTION 03</span>PETRv2 — tiền lệ quan trọng</h2>
+
+    <p class="lead">Trước khi đi vào các level fusion, em phải biết PETRv2 đã làm gì — vì nó là tiền thân trực tiếp của StreamPETR và đã giải quyết một phần lớn vấn đề.</p>
+
+    <p>PETRv2 đã làm chính xác cái em đang nghĩ tới, nhưng từ phía PETR. Họ thêm <strong>lane query</strong> bên cạnh detection query và segmentation query. Cả ba loại query đều đi vào cùng một transformer decoder và cùng tương tác với multi-view image features.</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 700 380" xmlns="http://www.w3.org/2000/svg">
+        <!-- Multi-view images -->
+        <rect x="40" y="20" width="180" height="50" class="svg-box-soft"/>
+        <text x="130" y="50" text-anchor="middle" class="svg-text">Multi-View Images</text>
+
+        <path d="M 130 70 L 130 95" class="svg-arrow"/>
+        <polygon points="126,95 134,95 130,103" fill="#d4a574"/>
+
+        <rect x="40" y="100" width="180" height="50" class="svg-box"/>
+        <text x="130" y="130" text-anchor="middle" class="svg-text">2D Backbone + 3D PE</text>
+
+        <path d="M 220 125 L 290 125" class="svg-arrow"/>
+        <polygon points="290,121 290,129 298,125" fill="#d4a574"/>
+
+        <!-- Transformer Decoder -->
+        <rect x="300" y="80" width="200" height="100" class="svg-box" stroke="#f0c587" stroke-width="2.5"/>
+        <text x="400" y="115" text-anchor="middle" class="svg-text-accent">Transformer Decoder</text>
+        <text x="400" y="135" text-anchor="middle" class="svg-text-small">(K, V from images)</text>
+        <text x="400" y="155" text-anchor="middle" class="svg-text-small">cross-attention + self-attn</text>
+
+        <!-- Three query types feeding in from right -->
+        <rect x="540" y="40" width="140" height="40" class="svg-box-jade"/>
+        <text x="610" y="65" text-anchor="middle" class="svg-text-jade">Det Queries</text>
+
+        <rect x="540" y="100" width="140" height="40" class="svg-box-violet"/>
+        <text x="610" y="125" text-anchor="middle" class="svg-text-violet">Seg Queries (BEV grid)</text>
+
+        <rect x="540" y="160" width="140" height="40" class="svg-box-crimson"/>
+        <text x="610" y="185" text-anchor="middle" style="fill: #c75a4a; font-family: 'JetBrains Mono', monospace; font-size: 11px;">Lane Queries (300 pts)</text>
+
+        <path d="M 540 60 L 500 100" class="svg-arrow-jade"/>
+        <path d="M 540 120 L 500 130" class="svg-arrow-violet"/>
+        <path d="M 540 180 L 500 160" stroke="#c75a4a" stroke-width="1.5" fill="none"/>
+
+        <!-- Down to heads -->
+        <path d="M 400 180 L 400 220" class="svg-arrow"/>
+        <polygon points="396,220 404,220 400,228" fill="#d4a574"/>
+
+        <rect x="150" y="230" width="140" height="50" class="svg-box-jade"/>
+        <text x="220" y="255" text-anchor="middle" class="svg-text-jade">3D BBox Head</text>
+        <text x="220" y="270" text-anchor="middle" class="svg-text-small">(objects)</text>
+
+        <rect x="330" y="230" width="140" height="50" class="svg-box-violet"/>
+        <text x="400" y="255" text-anchor="middle" class="svg-text-violet">BEV Seg Head</text>
+        <text x="400" y="270" text-anchor="middle" class="svg-text-small">(drivable area)</text>
+
+        <rect x="510" y="230" width="140" height="50" class="svg-box-crimson"/>
+        <text x="580" y="255" text-anchor="middle" style="fill: #c75a4a; font-family: 'JetBrains Mono', monospace; font-size: 11px;">3D Lane Head</text>
+        <text x="580" y="270" text-anchor="middle" class="svg-text-small">(lanes)</text>
+
+        <path d="M 400 220 L 220 230" class="svg-dashed"/>
+        <path d="M 400 220 L 580 230" class="svg-dashed"/>
+
+        <text x="400" y="330" text-anchor="middle" class="svg-text-small">PETRv2 — three task-specific query sets, ONE shared decoder</text>
+        <text x="400" y="345" text-anchor="middle" class="svg-text-small">lane query = anchor line with 300 sample points (echoing LaneATT!)</text>
+      </svg>
+      <div class="diagram-caption">FIG 02 — Kiến trúc multi-task của PETRv2. Chú ý lane query design rất giống với philosophy của LaneATT.</div>
+    </div>
+
+    <p>Điều đáng chú ý nhất: <strong>lane query của PETRv2 được định nghĩa là một anchor line với 300 sample points</strong> — kế thừa đúng triết lý anchor-based của LaneATT, chỉ là lift lên 3D space. Đây là một sự gặp gỡ rất đẹp về mặt design philosophy.</p>
+
+    <aside class="gold">
+      <div class="label">Insight quan trọng</div>
+      Việc tích hợp em đang nghĩ tới <em>không phải là một idea mới hoàn toàn</em>. PETRv2 đã chứng minh rằng anchor line query khớp tự nhiên với PETR framework. Câu hỏi mới ở đây là: <strong>khi nâng từ PETRv2 lên StreamPETR (có temporal streaming), lane queries sẽ được xử lý thế nào?</strong> Đây là khoảng trống nghiên cứu mà em có thể chen vào.
+    </aside>
+
+    <p>Một note nữa: tháng 10/2023, code 3D lane detection của PETRv2 đã được release qua project <strong>TopoMLP</strong>, và đoạt giải nhất CVPR 2023 workshop trên benchmark OpenLane-V2. Tức là cộng đồng đã chứng minh paradigm này work tốt.</p>
+  </section>
+
+  <!-- ============ 4 LEVELS ============ -->
+  <section id="levels">
+    <h2><span class="num">SECTION 04</span>Năm mức độ kết hợp</h2>
+
+    <p class="lead">Đây là phần quan trọng nhất của tài liệu. Anh chia thành 5 levels, sắp xếp theo độ sâu của fusion. Mỗi level có ưu nhược điểm rõ ràng.</p>
+
+    <!-- ===== LEVEL 0 ===== -->
+    <div class="level">
+      <div class="level-header">
+        <span class="level-tag">LEVEL 0</span>
+        <h3 class="level-title" style="margin: 0;">No Fusion — Parallel Pipelines</h3>
+      </div>
+      <p class="level-subtitle">"Hai model chạy độc lập, post-process gộp output."</p>
+
+      <p>Đây là baseline thấp nhất. LaneATT và StreamPETR là hai process tách rời, mỗi cái có backbone riêng, training riêng, inference riêng. Kết quả được gộp ở tầng application — ví dụ, downstream planner nhận cả lane và object để quyết định trajectory.</p>
+
+      <pre><code><span class="comment"># Level 0 — fully separated</span>
+lanes = laneatt(front_image)                <span class="comment"># 2D lanes</span>
+objects = streampetr(multiview_images, t)   <span class="comment"># 3D objects</span>
+scene = combine_in_planner(lanes, objects)  <span class="comment"># downstream</span></code></pre>
+
+      <div class="level-metrics">
+        <div class="metric">
+          <div class="metric-label">Effort</div>
+          <div class="metric-value"><span class="metric-bar">●<span class="empty">●●●●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Novelty</div>
+          <div class="metric-value"><span class="metric-bar"><span class="empty">●●●●●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Gain</div>
+          <div class="metric-value"><span class="metric-bar">●<span class="empty">●●●●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Risk</div>
+          <div class="metric-value"><span class="metric-bar">●<span class="empty">●●●●</span></span></div>
+        </div>
+      </div>
+
+      <p><strong>Khi nào dùng:</strong> chỉ khi em cần demo nhanh, hoặc khi infrastructure chưa cho phép multi-task. <em>Không phải research contribution.</em></p>
+    </div>
+
+    <!-- ===== LEVEL 1 ===== -->
+    <div class="level">
+      <div class="level-header">
+        <span class="level-tag">LEVEL 1</span>
+        <h3 class="level-title" style="margin: 0;">Shared Backbone, Dual Heads</h3>
+      </div>
+      <p class="level-subtitle">"Một CNN backbone, hai head — multi-task learning kiểu cũ."</p>
+
+      <p>Cả hai model dùng chung backbone (ResNet hoặc V2-99). Feature map từ backbone được fed song song vào LaneATT head và StreamPETR head. Multi-task loss = L_lane + λ · L_object.</p>
+
+      <p>Đây là kiểu MTL truyền thống mà các work như YOLOP, HybridNets đã làm cho ADAS. Ưu điểm: giảm compute (shared backbone), có cross-task regularization. Nhược điểm: <strong>lane vẫn ở 2D, không tận dụng temporal của StreamPETR cho lane</strong>.</p>
+
+      <div class="diagram">
+        <svg viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
+          <rect x="40" y="80" width="120" height="50" class="svg-box-soft"/>
+          <text x="100" y="110" text-anchor="middle" class="svg-text">Input Images</text>
+
+          <path d="M 160 105 L 200 105" class="svg-arrow"/>
+          <polygon points="200,101 200,109 208,105" fill="#d4a574"/>
+
+          <rect x="210" y="80" width="130" height="50" class="svg-box"/>
+          <text x="275" y="110" text-anchor="middle" class="svg-text">Shared Backbone</text>
+
+          <path d="M 340 95 L 400 50" class="svg-arrow"/>
+          <path d="M 340 115 L 400 160" class="svg-arrow"/>
+
+          <rect x="400" y="25" width="160" height="50" class="svg-box-jade"/>
+          <text x="480" y="55" text-anchor="middle" class="svg-text-jade">LaneATT head (2D)</text>
+
+          <rect x="400" y="135" width="160" height="50" class="svg-box-violet"/>
+          <text x="480" y="165" text-anchor="middle" class="svg-text-violet">StreamPETR head (3D)</text>
+        </svg>
+        <div class="diagram-caption">FIG 03 — Level 1: parameter sharing ở backbone, hai head độc lập.</div>
+      </div>
+
+      <div class="level-metrics">
+        <div class="metric">
+          <div class="metric-label">Effort</div>
+          <div class="metric-value"><span class="metric-bar">●●<span class="empty">●●●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Novelty</div>
+          <div class="metric-value"><span class="metric-bar">●<span class="empty">●●●●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Gain</div>
+          <div class="metric-value"><span class="metric-bar">●●<span class="empty">●●●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Risk</div>
+          <div class="metric-value"><span class="metric-bar">●●<span class="empty">●●●</span></span></div>
+        </div>
+      </div>
+
+      <p><strong>Khi nào dùng:</strong> nếu mục tiêu là engineering — em cần một hệ thống ADAS chạy được trên embedded với compute hạn chế.</p>
+    </div>
+
+    <!-- ===== LEVEL 2 ===== -->
+    <div class="level">
+      <div class="level-header">
+        <span class="level-tag">LEVEL 2</span>
+        <h3 class="level-title" style="margin: 0;">Feature-Level Cross-Attention</h3>
+      </div>
+      <p class="level-subtitle">"Lane feature làm context cho object query — fusion ở giữa pipeline."</p>
+
+      <p>Đây là bước nhảy về độ sâu fusion. LaneATT chạy nhánh phụ tạo ra <em>lane attention map</em> (hoặc lane feature embeddings). Map này được inject vào StreamPETR như một dạng <strong>scene context</strong> qua cross-attention.</p>
+
+      <p>Cụ thể: lane embeddings (N_lane × D) được dùng như key/value bổ sung trong transformer decoder của StreamPETR. Object queries attend vào cả image features <em>và</em> lane embeddings. Lý do làm vậy: object positions (xe, người) có quan hệ semantic chặt với lane (xe nằm trên lane, người qua đường giữa các lane).</p>
+
+      <pre><code><span class="comment"># Level 2 — feature-level injection</span>
+lane_emb = laneatt_branch(features)        <span class="comment"># [N_lane, D]</span>
+obj_queries = streampetr_decoder(
+    queries=obj_queries,
+    keys=image_features,
+    values=image_features,
+    <span class="kw">extra_context</span>=lane_emb              <span class="comment"># NEW</span>
+)</code></pre>
+
+      <div class="level-metrics">
+        <div class="metric">
+          <div class="metric-label">Effort</div>
+          <div class="metric-value"><span class="metric-bar">●●●<span class="empty">●●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Novelty</div>
+          <div class="metric-value"><span class="metric-bar">●●●<span class="empty">●●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Gain</div>
+          <div class="metric-value"><span class="metric-bar">●●●<span class="empty">●●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Risk</div>
+          <div class="metric-value"><span class="metric-bar">●●●<span class="empty">●●</span></span></div>
+        </div>
+      </div>
+
+      <aside class="warn">
+        <div class="label">Cảnh báo dimension mismatch</div>
+        Lane embedding từ LaneATT là 2D (image space). Object queries của StreamPETR sống trong 3D. Khi cross-attention, em phải <strong>project lane embeddings lên 3D</strong> bằng IPM hoặc qua một learnable MLP. Nếu không, attention sẽ vô nghĩa về mặt geometric.
+      </aside>
+
+      <p><strong>Khi nào dùng:</strong> nếu em muốn paper-level contribution nhưng vẫn giữ kiến trúc gần với baseline, dễ ablate.</p>
+    </div>
+
+    <!-- ===== LEVEL 3 ===== -->
+    <div class="level">
+      <div class="level-header">
+        <span class="level-tag">LEVEL 3</span>
+        <h3 class="level-title" style="margin: 0;">Query Unification — PETRv2 Style</h3>
+      </div>
+      <p class="level-subtitle">"Lane là một loại query, object là một loại query — cùng một decoder."</p>
+
+      <p>Đây là điểm hội tụ về paradigm. Thay vì giữ LaneATT như một module riêng, em <strong>tái thiết kế lane representation thành query-based</strong>: mỗi lane là một anchor-line query (như PETRv2). Object query và lane query cùng được fed vào shared transformer decoder của StreamPETR.</p>
+
+      <p>Khác biệt với Level 2: ở Level 2, lane và object là hai pipeline riêng giao tiếp qua attention; ở Level 3, chỉ còn <strong>một pipeline duy nhất</strong>, hai loại query song song.</p>
+
+      <div class="diagram">
+        <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg">
+          <!-- Backbone -->
+          <rect x="40" y="40" width="160" height="50" class="svg-box"/>
+          <text x="120" y="70" text-anchor="middle" class="svg-text">Multi-view Backbone</text>
+
+          <path d="M 200 65 L 240 65" class="svg-arrow"/>
+          <polygon points="240,61 240,69 248,65" fill="#d4a574"/>
+
+          <rect x="250" y="40" width="150" height="50" class="svg-box-soft"/>
+          <text x="325" y="70" text-anchor="middle" class="svg-text">Image Feat + 3D PE</text>
+
+          <path d="M 400 65 L 440 65" class="svg-arrow"/>
+          <polygon points="440,61 440,69 448,65" fill="#d4a574"/>
+
+          <!-- Shared decoder -->
+          <rect x="450" y="20" width="200" height="90" class="svg-box" stroke="#f0c587" stroke-width="2.5"/>
+          <text x="550" y="50" text-anchor="middle" class="svg-text-accent">Shared Transformer</text>
+          <text x="550" y="68" text-anchor="middle" class="svg-text-accent">Decoder</text>
+          <text x="550" y="92" text-anchor="middle" class="svg-text-small">(StreamPETR backbone)</text>
+
+          <!-- Queries from below -->
+          <rect x="280" y="160" width="140" height="40" class="svg-box-jade"/>
+          <text x="350" y="185" text-anchor="middle" class="svg-text-jade">Object Queries</text>
+
+          <rect x="450" y="160" width="140" height="40" class="svg-box-crimson"/>
+          <text x="520" y="185" text-anchor="middle" style="fill: #c75a4a; font-family: 'JetBrains Mono', monospace; font-size: 11px;">Lane Queries</text>
+
+          <path d="M 350 160 L 500 110" class="svg-arrow-jade"/>
+          <path d="M 520 160 L 580 110" stroke="#c75a4a" stroke-width="1.5" fill="none"/>
+
+          <!-- Memory queue -->
+          <rect x="40" y="230" width="200" height="50" class="svg-box-soft"/>
+          <text x="140" y="255" text-anchor="middle" class="svg-text">Memory Queue (t-1, t-2, ...)</text>
+          <text x="140" y="270" text-anchor="middle" class="svg-text-small">historical queries</text>
+
+          <path d="M 240 255 L 550 255 L 550 200" class="svg-dashed"/>
+          <text x="395" y="240" text-anchor="middle" class="svg-text-accent">temporal propagation</text>
+
+          <!-- Outputs -->
+          <path d="M 550 110 L 550 145" class="svg-arrow"/>
+          <polygon points="546,145 554,145 550,153" fill="#d4a574"/>
+
+          <text x="550" y="305" text-anchor="middle" class="svg-text-small">→ 3D objects + 3D lanes (both propagated through time)</text>
+        </svg>
+        <div class="diagram-caption">FIG 04 — Level 3: object query và lane query cùng "sống" trong memory queue, cùng được propagate qua thời gian.</div>
+      </div>
+
+      <p>Lợi ích then chốt: <strong>lane cũng được hưởng lợi từ streaming temporal modeling</strong> của StreamPETR. Khi lane bị che ở frame t, query của nó được propagate từ frame t-1 thông qua memory queue, cộng với motion-aware layer normalization để compensate ego motion.</p>
+
+      <div class="level-metrics">
+        <div class="metric">
+          <div class="metric-label">Effort</div>
+          <div class="metric-value"><span class="metric-bar">●●●●<span class="empty">●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Novelty</div>
+          <div class="metric-value"><span class="metric-bar">●●●●<span class="empty">●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Gain</div>
+          <div class="metric-value"><span class="metric-bar">●●●●<span class="empty">●</span></span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Risk</div>
+          <div class="metric-value"><span class="metric-bar">●●●<span class="empty">●●</span></span></div>
+        </div>
+      </div>
+
+      <aside class="gold">
+        <div class="label">Đây là sweet spot</div>
+        Level 3 là điểm cân bằng tốt nhất giữa novelty và feasibility. Em <strong>kế thừa PETRv2's lane query design</strong> + <strong>thêm StreamPETR's temporal propagation</strong>. Cái novelty của em là: chưa có công khai paper nào làm <em>temporal 3D lane detection bằng object-centric query propagation</em>.
+      </aside>
+
+      <p><strong>Khi nào dùng:</strong> nếu mục tiêu của em là một paper hạng B/A (ICRA, IROS, hoặc nhánh ablation cho CVPR/ICCV workshop).</p>
+    </div>
+
+    <!-- ===== LEVEL 4 ===== -->
+    <div class="level">
+      <div class="level-header">
+        <span class="level-tag">LEVEL 4</span>
+        <h3 class="level-title" style="margin: 0;">Full Architectural Unification</h3>
+      </div>
+      <p class="level-subtitle">"Một kiến trúc mới — không còn ranh giới LaneATT hay StreamPETR."</p>
+
+      <p>Đây là level cao nhất. Em không chỉ kết hợp; em <em>tái sáng tạo</em>. Một số ý tưởng anh đề xuất cho hướng này:</p>
+
+      <ul>
+        <li><strong>Unified anchor space</strong>: hợp nhất 3D anchor points (cho object) và 3D anchor lines (cho lane) vào một không gian anchor chung, model học cách diễn giải mỗi anchor là loại gì.</li>
+        <li><strong>Cross-task memory queue</strong>: memory queue chứa cả historical object query và historical lane query. Khi propagate, một object query có thể "hỏi" lane query của frame trước về vị trí.</li>
+        <li><strong>Joint motion modeling</strong>: motion-aware LN của StreamPETR được mở rộng để model lane motion (vốn chủ yếu phụ thuộc ego motion, ít vận động độc lập như object).</li>
+        <li><strong>Co-supervision losses</strong>: thêm loss "object phải nằm trên hoặc gần lane" — một dạng prior knowledge giữa object và lane.</li>
+      </ul>
+
+      <div class="level-metrics">
+        <div class="metric">
+          <div class="metric-label">Effort</div>
+          <div class="metric-value"><span class="metric-bar">●●●●●</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Novelty</div>
+          <div class="metric-value"><span class="metric-bar">●●●●●</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Gain</div>
+          <div class="metric-value"><span class="metric-bar">●●●●●</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Risk</div>
+          <div class="metric-value"><span class="metric-bar">●●●●●</span></div>
+        </div>
+      </div>
+
+      <aside class="warn">
+        <div class="label">Lời thật</div>
+        Level 4 là <em>luận án tiến sĩ chứ không phải project năm 4</em>. Đừng nhảy vào ngay. Đây là cái em sẽ làm <strong>sau khi đã có Level 3 chạy stable</strong> — vì lúc đó em mới có baseline đủ vững để ablation từng component của Level 4.
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ 5 COMPARISON ============ -->
+  <section id="comparison">
+    <h2><span class="num">SECTION 05</span>Bảng so sánh tổng quan</h2>
+
+    <table>
+      <tr>
+        <th>Level</th>
+        <th>Tên</th>
+        <th>Barriers vượt qua</th>
+        <th>Phù hợp cho</th>
+      </tr>
+      <tr>
+        <td><strong>0</strong></td>
+        <td>No fusion</td>
+        <td>Không vượt barrier nào</td>
+        <td>Demo nhanh, MVP</td>
+      </tr>
+      <tr>
+        <td><strong>1</strong></td>
+        <td>Shared backbone</td>
+        <td>Compute (1/5)</td>
+        <td>Engineering, embedded ADAS</td>
+      </tr>
+      <tr>
+        <td><strong>2</strong></td>
+        <td>Cross-attention</td>
+        <td>Compute, semantic (2/5)</td>
+        <td>Paper workshop, side project</td>
+      </tr>
+      <tr>
+        <td><strong>3</strong></td>
+        <td>Query unification</td>
+        <td>Compute, semantic, space, time (4/5)</td>
+        <td><strong>Paper chính</strong> — đề tài tốt nghiệp hoặc master thesis</td>
+      </tr>
+      <tr>
+        <td><strong>4</strong></td>
+        <td>Full unification</td>
+        <td>Tất cả 5 barriers</td>
+        <td>PhD research</td>
+      </tr>
+    </table>
+  </section>
+
+  <!-- ============ 6 RECOMMENDATION ============ -->
+  <section id="recommendation">
+    <h2><span class="num">SECTION 06</span>Đề xuất kiến trúc tối ưu cho em</h2>
+
+    <p class="lead">Đi <strong>Level 3</strong>, không hơn, không kém.</p>
+
+    <p>Lý do anh chọn Level 3 cho em, không phải level khác:</p>
+
+    <ul>
+      <li><strong>Phù hợp năng lực hiện tại</strong>. Em đã có nền tracking, đã làm CNN-based bounding box regression, đã đụng transformer qua medical RAG. Level 3 là extension tự nhiên, không phải nhảy vực.</li>
+      <li><strong>Có precedent</strong>. PETRv2 đã chứng minh paradigm. Em không phải prove that lane query works in 3D — em prove <em>temporal propagation cho lane query works in streaming setting</em>. Scope hẹp lại, defendable hơn.</li>
+      <li><strong>Ablation rõ ràng</strong>. Em có 4 baselines tự nhiên để compare: (a) StreamPETR only, (b) PETRv2 + lane (single-frame), (c) StreamPETR + lane-no-temporal, (d) StreamPETR + lane-with-temporal (em). Sự khác biệt giữa (c) và (d) là contribution của em.</li>
+      <li><strong>Dataset tồn tại</strong>. OpenLane-V2 có đầy đủ 3D lane + object annotation. Không phải tự label.</li>
+      <li><strong>Compute hợp lý</strong>. Training trên nuScenes-scale dataset với V100 hoặc A100 trong 3-5 ngày. Không cần TPU pod.</li>
+    </ul>
+
+    <aside class="note">
+      <div class="label">Tên gợi ý</div>
+      Anh đề xuất tên cho project của em: <strong>"StreamLaneATT"</strong> hoặc <strong>"Temporal Lane Query Propagation for Multi-View 3D Perception"</strong>. Cái tên thứ hai dài nhưng SEO tốt cho citation.
+    </aside>
+  </section>
+
+  <!-- ============ 7 PSEUDOCODE ============ -->
+  <section id="pseudocode">
+    <h2><span class="num">SECTION 07</span>Pseudocode kiến trúc đề xuất</h2>
+
+    <p>Đây là skeleton để em bắt đầu implement. Chưa phải code chạy được, nhưng đã phản ánh đúng kiến trúc Level 3.</p>
+
+    <pre><code><span class="kw">class</span> <span class="fn">StreamLaneATT</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, cfg):
+        self.backbone = build_backbone(cfg)              <span class="comment"># V2-99 / ResNet</span>
+        self.position_encoder = FeatureGuidedPE(cfg)     <span class="comment"># từ PETR</span>
+
+        <span class="comment"># Two types of queries — both go through same decoder</span>
+        self.obj_queries = nn.Embedding(<span class="num-tok">900</span>, cfg.dim)         <span class="comment"># 3D points</span>
+        self.lane_queries = LaneAnchorQuery(
+            num_lanes=<span class="num-tok">25</span>,
+            num_points_per_lane=<span class="num-tok">200</span>,                       <span class="comment"># 3D anchor lane</span>
+            dim=cfg.dim
+        )
+
+        self.decoder = StreamPETRDecoder(cfg)            <span class="comment"># shared decoder</span>
+
+        <span class="comment"># Memory queue — stores BOTH obj and lane queries</span>
+        self.obj_memory = MemoryQueue(max_len=<span class="num-tok">4</span>)
+        self.lane_memory = MemoryQueue(max_len=<span class="num-tok">4</span>)
+
+        <span class="comment"># Task heads</span>
+        self.obj_head = ObjectHead(cfg)
+        self.lane_head = LaneHead(cfg)                   <span class="comment"># NEW</span>
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, images, ego_pose, t):
+        feat = self.backbone(images)
+        feat_with_pe = self.position_encoder(feat)
+
+        <span class="comment"># Propagate from past frames</span>
+        obj_q_prop = self.obj_memory.propagate(ego_pose)
+        lane_q_prop = self.lane_memory.propagate(ego_pose)
+
+        <span class="comment"># Concat current + propagated</span>
+        obj_q = cat([self.obj_queries, obj_q_prop])
+        lane_q = cat([self.lane_queries, lane_q_prop])
+
+        <span class="comment"># Joint decoder pass — both query types attend to images</span>
+        all_q = cat([obj_q, lane_q])
+        updated_q = self.decoder(
+            queries=all_q,
+            keys=feat_with_pe,
+            values=feat_with_pe
+        )
+
+        obj_q_new, lane_q_new = split(updated_q, [len(obj_q), len(lane_q)])
+
+        <span class="comment"># Predictions</span>
+        objects = self.obj_head(obj_q_new)
+        lanes = self.lane_head(lane_q_new)
+
+        <span class="comment"># Push to memory for next frame</span>
+        self.obj_memory.push(obj_q_new, t)
+        self.lane_memory.push(lane_q_new, t)
+
+        <span class="kw">return</span> objects, lanes</code></pre>
+
+    <p>Các chi tiết kỹ thuật quan trọng anh nhấn em ghi nhớ:</p>
+
+    <ul>
+      <li><strong>LaneAnchorQuery</strong>: mỗi lane query là một anchor line trong 3D BEV space. Không phải learnable embedding "tự do" — em init bằng các 3D anchor lines phân bố trước (giống LaneATT định nghĩa 2,782 anchors, nhưng giờ trong 3D).</li>
+      <li><strong>Memory queue</strong> cho lane: trong baseline đơn giản, em có thể chia sẻ chung memory queue với object. Nâng cấp là tách hai memory queue để chúng không "interfere" nhau.</li>
+      <li><strong>Motion-aware LN</strong>: StreamPETR đã có. Cho lane, em có thể giữ nguyên hoặc tạo variant nhẹ hơn vì lane chủ yếu di chuyển theo ego (rất ít independent motion).</li>
+    </ul>
+  </section>
+
+  <!-- ============ 8 DATASET ============ -->
+  <section id="dataset">
+    <h2><span class="num">SECTION 08</span>Dataset &amp; chiến lược training</h2>
+
+    <h3>Lựa chọn dataset</h3>
+
+    <table>
+      <tr><th>Dataset</th><th>3D Object</th><th>3D Lane</th><th>Multi-view</th><th>Temporal</th></tr>
+      <tr><td>nuScenes</td><td>✓</td><td>✗</td><td>✓ (6 cam)</td><td>✓ (2 Hz keyframe, 12 Hz raw)</td></tr>
+      <tr><td>OpenLane (Waymo)</td><td>✓</td><td>✓</td><td>✗ (front only)</td><td>✓</td></tr>
+      <tr><td><strong>OpenLane-V2</strong></td><td>✓</td><td>✓</td><td>✓ (multi-view)</td><td>✓</td></tr>
+      <tr><td>Argoverse 2</td><td>✓</td><td>✓ (HD map)</td><td>✓ (7 cam)</td><td>✓</td></tr>
+    </table>
+
+    <p><strong>Lựa chọn của anh: OpenLane-V2</strong>. Đây là benchmark mà PETRv2's 3D lane detection (qua TopoMLP) đã achieve SOTA và win CVPR 2023 workshop. Em sẽ có baselines rõ ràng để so sánh.</p>
+
+    <h3>Training schedule</h3>
+
+    <pre><code><span class="comment"># Phase 1 — Pretrain backbone + object detection</span>
+<span class="comment"># Train StreamPETR (without lane head) trên nuScenes</span>
+epochs: <span class="num-tok">24</span>
+batch_size: <span class="num-tok">8</span> (4 GPU)
+lr: <span class="num-tok">2e-4</span> → cosine decay
+
+<span class="comment"># Phase 2 — Joint training với lane head</span>
+<span class="comment"># Freeze backbone, train lane queries + decoder</span>
+dataset: OpenLane-V2
+epochs: <span class="num-tok">12</span>
+loss: L_obj + λ · L_lane
+λ: <span class="num-tok">1.0</span> (sweep [0.5, 1.0, 2.0] sau)
+
+<span class="comment"># Phase 3 — End-to-end fine-tune</span>
+<span class="comment"># Unfreeze all, fine-tune</span>
+epochs: <span class="num-tok">6</span>
+lr: <span class="num-tok">1e-5</span></code></pre>
+
+    <aside class="note">
+      <div class="label">Practical tip</div>
+      Vì compute hạn chế, em có thể skip Phase 1 bằng cách <strong>load pretrained StreamPETR checkpoint</strong> từ official repo. Tiết kiệm ít nhất 3-4 ngày training. Họ có public checkpoint trên nuScenes.
+    </aside>
+  </section>
+
+  <!-- ============ 9 ROADMAP ============ -->
+  <section id="roadmap">
+    <h2><span class="num">SECTION 09</span>Roadmap 12 tuần</h2>
+
+    <p class="lead">Anh viết roadmap này dựa trên giả định em có ~15-20 giờ/tuần cho project, một mình, với resource Colab Pro / Kaggle GPU hoặc một A100 thuê.</p>
+
+    <table>
+      <tr><th>Tuần</th><th>Mục tiêu</th><th>Deliverable</th></tr>
+      <tr>
+        <td><strong>1–2</strong></td>
+        <td>Setup environment, reproduce baselines</td>
+        <td>StreamPETR chạy được trên nuScenes; LaneATT chạy được trên TuSimple</td>
+      </tr>
+      <tr>
+        <td><strong>3</strong></td>
+        <td>Đọc kỹ PETRv2 codebase, hiểu lane query implementation</td>
+        <td>Notes chi tiết về lane query của PETRv2</td>
+      </tr>
+      <tr>
+        <td><strong>4–5</strong></td>
+        <td>Implement Level 1 (shared backbone, dual heads) làm baseline</td>
+        <td>First numbers trên OpenLane-V2</td>
+      </tr>
+      <tr>
+        <td><strong>6–7</strong></td>
+        <td>Implement Level 3 (query unification + temporal propagation)</td>
+        <td>Working code, training runs</td>
+      </tr>
+      <tr>
+        <td><strong>8–9</strong></td>
+        <td>Ablation: với/không có temporal cho lane query</td>
+        <td>Tables, plots</td>
+      </tr>
+      <tr>
+        <td><strong>10</strong></td>
+        <td>Visualization, qualitative analysis</td>
+        <td>Demo video, sample outputs</td>
+      </tr>
+      <tr>
+        <td><strong>11</strong></td>
+        <td>Viết draft paper (Introduction, Related Work, Method)</td>
+        <td>~6 trang LaTeX</td>
+      </tr>
+      <tr>
+        <td><strong>12</strong></td>
+        <td>Viết Experiments, Conclusion, polish</td>
+        <td>Submission-ready draft</td>
+      </tr>
+    </table>
+
+    <aside class="gold">
+      <div class="label">Triết lý của anh</div>
+      Đừng cố làm hoàn hảo ngay từ đầu. Tuần 6 em có Level 3 chạy được dù số chưa đẹp — vẫn tốt hơn tuần 10 vẫn còn debug Level 4. <strong>Working ugly &gt;&gt; perfect on paper.</strong> Iterate trên cái đã chạy.
+    </aside>
+  </section>
+
+  <footer class="end">
+    <div class="sigil">— Helios viết cho Shin —</div>
+    <div>END · FUSION ANALYSIS · NEXT — IMPLEMENTATION KICKOFF</div>
+  </footer>
+
+</div>
+</body>
+</html>
